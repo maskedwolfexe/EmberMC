@@ -3,33 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vault</title>
+<title>EmberMC Vault</title>
 <style>
-/* VOICE: terminal, secretive, playful hacker movie
+/* VOICE: terminal, secretive, hacker movie
    IDEA: a locked terminal that opens into an encrypted notepad
-   PICTURE: full-screen falling green code behind a glowing console
-   COLOUR and TYPE: black and phosphor green, red for errors; monospace throughout
-   LAYOUT: one centred console panel; notepad widens with a tab strip */
-:root{--g:#00ff66;--gd:#00a443;--dim:#0a3d1f;--red:#ff3355}
+   PICTURE: full-screen falling code behind a glowing console
+   COLOUR and TYPE: black + one phosphor colour (themeable), monospace
+   LAYOUT: centred console; notepad widens with tab strip and toolbar */
+:root{--g:#00ff66;--gd:#00a443;--dim:#0a3d1f;--rgb:0,255,102;--bad:#ff3355}
+:root[data-skin=red]{--g:#ff4040;--gd:#b02424;--dim:#3d0a0a;--rgb:255,64,64;--bad:#ffd23b}
+:root[data-skin=blue]{--g:#3bc8ff;--gd:#1f7fa8;--dim:#0a2a3d;--rgb:59,200,255}
+:root[data-skin=purple]{--g:#c77dff;--gd:#8a4fb8;--dim:#2a0f3d;--rgb:199,125,255}
+:root[data-skin=amber]{--g:#ffb000;--gd:#b37a00;--dim:#3d2a00;--rgb:255,176,0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%;background:#000;color:var(--g);font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 canvas#rain{position:fixed;inset:0;z-index:0}
-body::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
 main{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 14px}
-.panel{background:rgba(0,12,4,.9);border:1px solid var(--g);width:100%;max-width:460px;padding:28px 24px;box-shadow:0 0 24px rgba(0,255,102,.35),inset 0 0 24px rgba(0,255,102,.07)}
+.panel{background:rgba(0,10,4,.9);border:1px solid var(--g);width:100%;max-width:460px;padding:28px 24px;box-shadow:0 0 24px rgba(var(--rgb),.35),inset 0 0 24px rgba(var(--rgb),.07)}
 .hidden{display:none!important}
 button{background:transparent;color:var(--g);border:1px solid var(--g);font:inherit;font-size:14px;min-height:44px;padding:10px 16px;cursor:pointer;text-transform:uppercase;letter-spacing:2px;transition:background .15s,color .15s,box-shadow .15s}
 button:hover,button:focus-visible{background:var(--g);color:#000;box-shadow:0 0 16px var(--g);outline:none}
 button:disabled{opacity:.4;cursor:wait}
-button.danger{border-color:var(--red);color:var(--red)}
-button.danger:hover,button.danger:focus-visible{background:var(--red);color:#000;box-shadow:0 0 16px var(--red)}
-input,textarea{width:100%;background:#000;color:var(--g);border:1px solid var(--dim);font:inherit;font-size:16px;padding:10px;caret-color:var(--g)}
-input:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 8px rgba(0,255,102,.6)}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button.danger:hover,button.danger:focus-visible{background:var(--bad);color:#000;box-shadow:0 0 16px var(--bad)}
+button.sm{min-height:36px;padding:6px 10px;font-size:12px;letter-spacing:1px}
+button.on{background:var(--g);color:#000}
+button.link{border:none;min-height:36px;padding:4px 6px;font-size:13px;color:var(--gd);text-decoration:underline;letter-spacing:1px;text-transform:none}
+button.link:hover{background:none;color:var(--g);box-shadow:none}
+input,textarea,select{width:100%;background:#000;color:var(--g);border:1px solid var(--dim);font:inherit;font-size:16px;padding:10px;caret-color:var(--g)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 8px rgba(var(--rgb),.6)}
 label{font-size:13px;letter-spacing:2px;color:var(--gd);display:block;margin-bottom:6px}
 .msg{min-height:1.4em;font-size:14px;margin:10px 0}
-.err{color:var(--red);text-shadow:0 0 6px var(--red)}
+.err{color:var(--bad);text-shadow:0 0 6px var(--bad)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{margin-bottom:16px}
+h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
 </style>
 </head>
 <body>
@@ -37,25 +47,25 @@ label{font-size:13px;letter-spacing:2px;color:var(--gd);display:block;margin-bot
 <main>
 
 <style>
-h1{margin:0 0 6px;font-size:clamp(32px,8vw,48px);letter-spacing:6px;text-align:center;text-shadow:0 0 8px var(--g),0 0 22px var(--g)}
+h1{margin:0 0 6px;font-size:clamp(26px,7vw,44px);letter-spacing:5px;text-align:center;text-shadow:0 0 8px var(--g),0 0 22px var(--g);word-break:break-word}
 h1 .cur{animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
 .sub{text-align:center;color:var(--gd);font-size:14px;margin-bottom:26px;min-height:1.3em}
 .stack{display:flex;flex-direction:column;gap:14px}
 .big{padding:18px;font-size:17px;letter-spacing:4px}
-.hint{font-size:13px;color:var(--gd);margin:6px 0 16px}
-.field{margin-bottom:16px}
+.hint{font-size:13px;color:var(--gd);margin:6px 0 0}
 </style>
 
 <!-- HOME -->
 <section id="home" class="panel">
-  <h1>VAULT<span class="cur">_</span></h1>
+  <h1><span id="titleText">EmberMC Vault</span><span class="cur">_</span></h1>
   <div class="sub" id="typeline"></div>
   <div class="stack">
     <button class="big" id="goCreate">&gt; Create Vault</button>
     <button class="big" id="goLogin">&gt; Login to Vault</button>
   </div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="link" id="goRestore">restore from backup file</button></div>
+  <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
   <div class="msg err" id="homeMsg" style="text-align:center"></div>
 </section>
 
@@ -73,10 +83,7 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
       <input type="password" id="newPw2" autocomplete="new-password">
     </div>
     <div class="msg" id="createMsg"></div>
-    <div class="row">
-      <button type="submit">Initialize</button>
-      <button type="button" class="back">Back</button>
-    </div>
+    <div class="row"><button type="submit">Initialize</button><button type="button" class="back">Back</button></div>
   </form>
 </section>
 
@@ -89,69 +96,220 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
       <input type="password" id="loginPw" autocomplete="current-password">
     </div>
     <div class="msg" id="loginMsg"></div>
-    <div class="row">
-      <button type="submit">Decrypt</button>
-      <button type="button" class="back">Back</button>
+    <div class="row"><button type="submit">Decrypt</button><button type="button" class="back">Back</button></div>
+  </form>
+</section>
+
+<!-- RESTORE -->
+<section id="restore" class="panel hidden">
+  <h2>// RESTORE BACKUP</h2>
+  <form id="restoreForm" autocomplete="off">
+    <div class="hint" id="restoreName" style="margin-bottom:14px"></div>
+    <div class="field">
+      <label for="restorePw">PASSWORD OF THAT BACKUP</label>
+      <input type="password" id="restorePw" autocomplete="current-password">
+      <div class="hint">This replaces the vault that uses this password with the backup.</div>
     </div>
+    <div class="msg" id="restoreMsg"></div>
+    <div class="row"><button type="submit" id="restoreGo">Restore</button><button type="button" class="back">Back</button></div>
   </form>
 </section>
 
 <style>
-#vault{max-width:960px;align-self:flex-start;margin-top:3vh;padding:18px}
+#vault{max-width:980px;align-self:flex-start;margin-top:3vh;padding:18px}
 .vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .vbar h2{margin:0}
 #saveState{font-size:13px;color:var(--gd)}
-.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--gd);padding-bottom:0;scrollbar-width:thin}
-.tab{flex:none;border-bottom:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:1px;padding:10px 14px;color:var(--gd);border-color:var(--dim)}
-.tab.on{color:#000;background:var(--g);border-color:var(--g)}
+.alert{border:1px solid var(--bad);color:var(--bad);padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--gd);scrollbar-width:thin}
+.tab{flex:none;border-bottom:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:1px;padding:10px 14px;color:var(--tc,var(--gd));border-color:var(--tc,var(--dim))}
+.tab.on{color:#000;background:var(--tc,var(--g));border-color:var(--tc,var(--g))}
 .tab.add{color:var(--g);border-color:var(--g)}
-.tabhead{display:flex;gap:8px;margin:12px 0 8px}
-.tabhead input{flex:1;font-weight:bold}
-#note{min-height:55vh;resize:vertical;line-height:1.6;white-space:pre-wrap}
-.pwbox{border:1px solid var(--g);padding:16px;margin-bottom:14px;background:rgba(0,0,0,.6)}
-.confirm{border:1px solid var(--red);color:var(--red);padding:10px;margin-top:8px;font-size:14px}
+.tabhead{display:flex;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
+.tabhead #tabTitle{flex:1 1 200px;font-weight:bold}
+.tabhead select{width:auto;flex:none}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.tools .sp{flex:1}
+#note{min-height:52vh;resize:vertical;line-height:1.6;white-space:pre-wrap;transition:filter .15s}
+#note.blurry:not(:focus):not(:hover){filter:blur(6px)}
+#viewer{min-height:52vh;border:1px solid var(--dim);padding:6px 0;background:#000}
+.ln{display:flex;gap:8px;align-items:center;padding:3px 10px;min-height:34px}
+.ln:hover{background:rgba(var(--rgb),.08)}
+.ln .t{flex:1;white-space:pre-wrap;word-break:break-word;cursor:pointer;transition:filter .15s}
+#viewer.blur .ln .t{filter:blur(6px)}
+#viewer.blur .ln:hover .t,#viewer.blur .ln .t.rev{filter:none}
+.ln button{min-height:30px;padding:2px 8px;font-size:11px;flex:none}
+.empty{color:var(--gd);padding:20px;text-align:center}
+.confirm{border:1px solid var(--bad);color:var(--bad);padding:10px;margin-bottom:8px;font-size:14px}
+#results{border:1px solid var(--g);padding:10px;margin-bottom:10px;max-height:50vh;overflow:auto}
+.res{padding:8px;border-bottom:1px dashed var(--dim);cursor:pointer}
+.res:hover{background:rgba(var(--rgb),.08)}
+.res b{display:block;margin-bottom:4px}
+.res div{font-size:13px;color:var(--gd);white-space:pre-wrap;word-break:break-word}
 </style>
 
-<!-- VAULT (notepad) -->
+<!-- VAULT -->
 <section id="vault" class="panel hidden">
   <div class="vbar">
     <h2>// VAULT OPEN</h2>
     <div class="row">
       <span id="saveState">saved</span>
-      <button id="pwBtn">Change password</button>
-      <button id="lockBtn" class="danger">Lock</button>
+      <button class="sm" id="setBtn">⚙ Settings</button>
+      <button class="sm danger" id="lockBtn">Lock</button>
     </div>
   </div>
-  <form class="pwbox hidden" id="pwForm" autocomplete="off">
-    <h2>// CHANGE PASSWORD</h2>
-    <div class="field"><label for="pwOld">CURRENT PASSWORD</label><input type="password" id="pwOld" autocomplete="current-password"></div>
-    <div class="field"><label for="pwNew">NEW PASSWORD</label><input type="password" id="pwNew" autocomplete="new-password"></div>
-    <div class="field"><label for="pwNew2">TYPE NEW PASSWORD AGAIN</label><input type="password" id="pwNew2" autocomplete="new-password"></div>
-    <div class="msg" id="pwMsg"></div>
-    <div class="row"><button type="submit">Change it</button><button type="button" id="pwCancel">Cancel</button></div>
-  </form>
+  <div class="alert hidden" id="failNote"><span id="failText"></span><button class="sm danger" id="failOk">OK</button></div>
+  <input type="search" id="q" placeholder="search all tabs..." autocomplete="off" style="margin-bottom:10px">
+  <div id="results" class="hidden"></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="tabhead">
     <input id="tabTitle" aria-label="Tab name" placeholder="tab name (e.g. Gmail)">
-    <button id="delTab" class="danger" title="Delete this tab">Delete</button>
+    <select id="tabIcon" aria-label="Tab icon" class="tc"></select>
+    <select id="tabColor" aria-label="Tab colour" class="tc"></select>
+    <button class="sm danger" id="delTab">Delete tab</button>
   </div>
   <div class="confirm hidden" id="delConfirm">
     Delete this tab and everything in it?
-    <div class="row" style="margin-top:8px"><button class="danger" id="delYes">Yes, delete</button><button id="delNo">Cancel</button></div>
+    <div class="row" style="margin-top:8px"><button class="sm danger" id="delYes">Yes, delete</button><button class="sm" id="delNo">Cancel</button></div>
   </div>
-  <textarea id="note" spellcheck="false" placeholder="email: ...&#10;password: ..."></textarea>
+  <div class="tools">
+    <button class="sm" id="mEdit">Edit</button>
+    <button class="sm" id="mView">View</button>
+    <span class="sp"></span>
+    <button class="sm" id="copyLine" title="Copy the line your cursor is on">Copy line</button>
+    <button class="sm" id="genBtn" title="Insert a strong random password">Gen password</button>
+  </div>
+  <textarea id="note" spellcheck="false" placeholder="email: me@example.com&#10;password: hunter2"></textarea>
+  <div id="viewer" class="hidden"></div>
 </section>
 
 </main>
 
+<style>
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.82);display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
+#settings .panel{max-width:620px}
+.sec{border-top:1px dashed var(--dim);padding:14px 0 4px}
+.sec h3{margin:0 0 10px;font-size:14px;letter-spacing:3px;color:var(--gd)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;font-size:15px}
+.opt span{flex:1}
+.opt small{display:block;color:var(--gd);font-size:13px}
+.opt select,.opt input[type=number],.opt input[type=text]{width:auto;min-width:120px;max-width:230px;padding:8px}
+.opt input[type=checkbox]{appearance:none;-webkit-appearance:none;width:52px;height:28px;border:1px solid var(--g);position:relative;cursor:pointer;flex:none;padding:0;margin:0;background:#000}
+.opt input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:var(--dim);transition:left .15s,background .15s}
+.opt input[type=checkbox]:checked::after{left:27px;background:var(--g);box-shadow:0 0 8px var(--g)}
+#hack{z-index:30;align-items:center;background:rgba(0,0,0,.92)}
+#hack .box{width:min(720px,100%);border:1px solid var(--g);padding:18px;background:#000;box-shadow:0 0 30px rgba(var(--rgb),.4)}
+#hackLog{height:240px;overflow:hidden;margin:0 0 12px;font-size:13px;line-height:1.35;color:var(--gd);white-space:pre}
+#hackStat{font-size:14px;letter-spacing:2px;margin-bottom:8px}
+.bar{height:14px;border:1px solid var(--g)}
+.bar i{display:block;height:100%;width:0;background:var(--g);box-shadow:0 0 12px var(--g);transition:width .2s}
+#hackBig{text-align:center;font-size:clamp(28px,8vw,56px);letter-spacing:6px;margin-top:14px;min-height:1.2em;font-weight:bold}
+#hackBig.ok{text-shadow:0 0 10px var(--g),0 0 30px var(--g);animation:flash .25s steps(2) 3}
+#hackBig.bad{color:var(--bad);text-shadow:0 0 10px var(--bad),0 0 30px var(--bad);animation:shake .1s 6}
+@keyframes flash{50%{opacity:.2}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:40;background:#000;border:1px solid var(--g);padding:10px 18px;font-size:14px;box-shadow:0 0 14px var(--g);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+</style>
+
+<!-- SETTINGS -->
+<div class="overlay hidden" id="settings">
+  <div class="panel">
+    <div class="vbar"><h2>// SETTINGS</h2><button class="sm" id="setClose">Close</button></div>
+    <div class="hint" style="margin:0 0 6px">Saved inside your encrypted vault, so they follow you to every device.</div>
+
+    <div class="sec"><h3>LOOK</h3>
+      <label class="opt"><span>Theme colour</span><select data-set="theme"><option value="green">Matrix green</option><option value="red">Red alert</option><option value="blue">Ice blue</option><option value="purple">Purple haze</option><option value="amber">Amber terminal</option></select></label>
+      <label class="opt"><span>Title on the start screen</span><input type="text" data-set="title" maxlength="30"></label>
+      <label class="opt"><span>Tab colours &amp; icons</span><input type="checkbox" data-set="tabColors"></label>
+      <label class="opt"><span>Hacking login animation</span><input type="checkbox" data-set="loginAnim"></label>
+    </div>
+
+    <div class="sec"><h3>PRIVACY</h3>
+      <label class="opt"><span>Hide / blur notes<small>Notes stay blurred until you hover, tap or start typing.</small></span><input type="checkbox" data-set="blur"></label>
+      <label class="opt"><span>Open notes in</span><select data-set="openMode"><option value="edit">Edit mode</option><option value="view">View mode (tap to copy)</option></select></label>
+      <label class="opt"><span>Smart copy<small>On a line like "password: abc", copy only "abc".</small></span><input type="checkbox" data-set="smartCopy"></label>
+    </div>
+
+    <div class="sec"><h3>SECURITY</h3>
+      <label class="opt"><span>Panic button (Esc key)<small>Instantly locks the vault and clears the screen.</small></span><input type="checkbox" data-set="panic"></label>
+      <label class="opt"><span>Panic jumps to Google<small>After locking, the page switches to google.com.</small></span><input type="checkbox" data-set="panicRedirect"></label>
+      <label class="opt"><span>Auto-lock when idle</span><select data-set="autoLock"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="0">Never</option></select></label>
+      <label class="opt"><span>Failed login alerts<small>Shows how many wrong passwords were tried since your last visit.</small></span><input type="checkbox" data-set="failAlerts"></label>
+    </div>
+
+    <div class="sec"><h3>SOUND</h3>
+      <label class="opt"><span>Sound effects</span><input type="checkbox" data-set="sounds"></label>
+      <label class="opt"><span>Keyboard clicks</span><input type="checkbox" data-set="keyClicks"></label>
+    </div>
+
+    <div class="sec"><h3>PASSWORD GENERATOR</h3>
+      <label class="opt"><span>Length</span><input type="number" min="8" max="64" data-set="genLength"></label>
+      <label class="opt"><span>Include symbols (!@#$…)</span><input type="checkbox" data-set="genSymbols"></label>
+    </div>
+
+    <div class="sec"><h3>BACKUP</h3>
+      <div class="opt"><span>Download an encrypted backup file<small>Only your vault password can open it. Restore it from the start screen.</small></span><button class="sm" id="backupBtn">Download</button></div>
+    </div>
+
+    <div class="sec"><h3>CHANGE PASSWORD</h3>
+      <form id="pwForm" autocomplete="off">
+        <div class="field"><label for="pwOld">CURRENT PASSWORD</label><input type="password" id="pwOld" autocomplete="current-password"></div>
+        <div class="field"><label for="pwNew">NEW PASSWORD</label><input type="password" id="pwNew" autocomplete="new-password"></div>
+        <div class="field"><label for="pwNew2">TYPE NEW PASSWORD AGAIN</label><input type="password" id="pwNew2" autocomplete="new-password"></div>
+        <div class="msg" id="pwMsg"></div>
+        <button type="submit" class="sm">Change password</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- HACK ANIMATION -->
+<div class="overlay hidden" id="hack">
+  <div class="box">
+    <pre id="hackLog"></pre>
+    <div id="hackStat">BYPASSING FIREWALL...</div>
+    <div class="bar"><i id="hackBar"></i></div>
+    <div id="hackBig"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
 {
-  /* ---------- falling code ---------- */
-  const cv = document.getElementById("rain"), cx = cv.getContext("2d");
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ================= SETTINGS DEFAULTS + PRE-LOGIN CACHE ================= */
+  const DEFAULTS = {
+    theme: "green", title: "EmberMC Vault", tabColors: true, loginAnim: true,
+    blur: true, openMode: "edit", smartCopy: true,
+    panic: true, panicRedirect: false, autoLock: 10, failAlerts: true,
+    sounds: true, keyClicks: true, genLength: 20, genSymbols: true
+  };
+  const CACHE_KEYS = ["theme", "title", "loginAnim", "sounds", "keyClicks"];
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem("ember.prefs") || "{}") || {}; } catch {}
+  if (cache.title === "EMBER//VAULT") cache.title = DEFAULTS.title;
+  const saveCache = s => { const o = {}; CACHE_KEYS.forEach(k => o[k] = s[k]); cache = o; try { localStorage.setItem("ember.prefs", JSON.stringify(o)); } catch {} };
+  let S = null; // open vault session
+  const pref = k => S ? S.settings[k] : (k in cache ? cache[k] : DEFAULTS[k]);
+
+  /* ================= THEME + RAIN ================= */
+  const cv = $("rain"), cx = cv.getContext("2d");
   const chars = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEF<>/{}[]#$%";
-  const fs = 16; let cols = 0, drops = [];
+  const fs = 16; let cols = 0, drops = [], rainCol = "#00ff66";
   const sizeRain = () => { cv.width = innerWidth; cv.height = innerHeight; cols = Math.ceil(cv.width / fs); drops = Array.from({ length: cols }, () => Math.random() * -50); };
   sizeRain(); addEventListener("resize", sizeRain);
+  function applyLook() {
+    const theme = pref("theme");
+    document.documentElement.dataset.skin = theme === "green" ? "" : theme;
+    rainCol = getComputedStyle(document.documentElement).getPropertyValue("--g").trim() || "#00ff66";
+    const t = (pref("title") || "").trim() || DEFAULTS.title;
+    $("titleText").textContent = t; document.title = t;
+  }
+  applyLook();
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let last = 0;
   const rain = t => {
@@ -160,7 +318,7 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
     cx.fillStyle = "rgba(0,0,0,0.08)"; cx.fillRect(0, 0, cv.width, cv.height);
     cx.font = fs + "px monospace";
     for (let i = 0; i < cols; i++) {
-      cx.fillStyle = Math.random() > 0.975 ? "#ccffdd" : "#00ff66";
+      cx.fillStyle = Math.random() > 0.975 ? "#ffffff" : rainCol;
       cx.fillText(chars[Math.floor(Math.random() * chars.length)], i * fs, drops[i] * fs);
       if (drops[i] * fs > cv.height && Math.random() > 0.975) drops[i] = 0;
       drops[i]++;
@@ -168,17 +326,34 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
   };
   requestAnimationFrame(rain);
 
-  /* ---------- crypto ----------
-     password --PBKDF2 (600k)--> master bits
-     master bits --SHA-256--> vault id   (how it "knows who you are")
-     master bits --HKDF--> AES-256-GCM key (encrypts everything)
-     Only the id and the encrypted blob ever leave the browser. */
+  /* ================= SOUND ================= */
+  let ac = null;
+  const actx = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (ac.state === "suspended") ac.resume(); return ac; };
+  function tone(freq, dur, type, vol, when = 0, slideTo) {
+    const a = actx(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    click() { if (pref("sounds") && pref("keyClicks")) tone(1700 + Math.random() * 700, 0.022, "square", 0.018); },
+    granted() { if (!pref("sounds")) return; tone(660, 0.12, "square", 0.05); tone(990, 0.2, "square", 0.05, 0.12); },
+    denied() { if (!pref("sounds")) return; tone(200, 0.45, "sawtooth", 0.06, 0, 80); },
+    beep() { if (pref("sounds")) tone(1250, 0.07, "square", 0.03); }
+  };
+  addEventListener("keydown", e => {
+    const tag = e.target && e.target.tagName;
+    if ((tag === "INPUT" || tag === "TEXTAREA") && (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter")) sfx.click();
+  });
+
+  /* ================= CRYPTO (unchanged, so old vaults still open) ================= */
   const te = new TextEncoder(), td = new TextDecoder(), subtle = crypto.subtle;
   const APP_SALT = te.encode("hackvault-v2-master");
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
   const b64 = buf => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-
   async function derive(pw) {
     const base = await subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveBits"]);
     const bits = await subtle.deriveBits({ name: "PBKDF2", salt: APP_SALT, iterations: 600000, hash: "SHA-256" }, base, 256);
@@ -190,86 +365,150 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
   async function seal(key, data) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(JSON.stringify(data)));
-    return { v: 2, iv: b64(iv), ct: b64(ct), at: Date.now() };
+    return { v: 3, iv: b64(iv), ct: b64(ct), at: Date.now() };
   }
   async function unseal(key, doc) {
     const pt = await subtle.decrypt({ name: "AES-GCM", iv: unb64(doc.iv) }, key, unb64(doc.ct));
     return JSON.parse(td.decode(pt));
   }
+  // old vaults stored just a list of tabs; new ones store {tabs, settings}
+  function normalize(data) {
+    const obj = Array.isArray(data) ? { tabs: data, settings: {} } : (data || {});
+    const tabs = (Array.isArray(obj.tabs) && obj.tabs.length ? obj.tabs : [newTab("My logins")])
+      .map(t => ({ id: t.id || rid(), title: t.title || "", body: t.body || "", icon: t.icon || "", color: t.color || "" }));
+    const settings = { ...DEFAULTS, ...(obj.settings || {}) };
+    if (settings.title === "EMBER//VAULT") settings.title = DEFAULTS.title;
+    if (typeof obj.settings?.lastFails === "number") settings.lastFails = obj.settings.lastFails;
+    return { tabs, settings };
+  }
 
-  /* ---------- storage: your free Firebase Firestore database ----------
-     >>> PASTE YOUR TWO FIREBASE VALUES BETWEEN THE QUOTES BELOW <<< */
+  /* ================= STORAGE: Firebase Firestore ================= */
   const FIREBASE_PROJECT_ID = "myvault1";
   const FIREBASE_API_KEY    = "AIzaSyAnoeOaX7_4mWQ2_y9i9vgEbj2Aq2PFzhw";
 
-  const DOCS = () => "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(FIREBASE_PROJECT_ID) + "/databases/(default)/documents/vaults/";
-  const configured = () => !FIREBASE_PROJECT_ID.startsWith("PASTE_") && !FIREBASE_API_KEY.startsWith("PASTE_");
+  const ROOT = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(FIREBASE_PROJECT_ID) + "/databases/(default)/documents";
+  const KEYQ = "?key=" + encodeURIComponent(FIREBASE_API_KEY);
   async function call(url, opts) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
     try { return await fetch(url, { ...opts, signal: ctl.signal }); }
     catch { throw new Error("offline"); }
     finally { clearTimeout(t); }
   }
-  async function vaultRef(id) {
-    if (!configured()) throw new Error("nostore");
-    const url = DOCS() + id + "?key=" + encodeURIComponent(FIREBASE_API_KEY);
+  function vaultRef(id) {
+    const url = ROOT + "/vaults/" + id + KEYQ;
     return {
       async get() {
         const r = await call(url);
         if (r.status === 404) return null;
         if (!r.ok) throw new Error("server " + r.status);
         const f = (await r.json()).fields || {};
-        return { v: +(f.v && f.v.integerValue || 2), iv: f.iv && f.iv.stringValue, ct: f.ct && f.ct.stringValue };
+        return { iv: f.iv && f.iv.stringValue, ct: f.ct && f.ct.stringValue };
       },
       async set(d) {
         const body = { fields: { v: { integerValue: String(d.v) }, iv: { stringValue: d.iv }, ct: { stringValue: d.ct }, at: { integerValue: String(d.at) } } };
         const r = await call(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error("server " + r.status);
       },
-      async remove() {
-        const r = await call(url, { method: "DELETE" });
-        return r.ok;
-      }
+      async remove() { try { return (await call(url, { method: "DELETE" })).ok; } catch { return false; } }
     };
   }
-  const fetchVault = ref => ref.get();
-  const storeErr = e => e.message === "nostore" ? "Setup not finished: paste your Firebase values into the file."
-    : e.message === "offline" ? "Can't reach the server. Check your connection and try again."
-    : e.message.startsWith("server") ? "Server refused (" + e.message + "). Check your Firebase rules and values." : "Error: " + e.message;
+  // shared counter of wrong-password attempts on this site
+  async function getFails() {
+    const r = await call(ROOT + "/meta/fails" + KEYQ);
+    if (r.status === 404) return 0;
+    if (!r.ok) throw new Error("server " + r.status);
+    const f = (await r.json()).fields || {};
+    return +(f.n && f.n.integerValue || 0);
+  }
+  function bumpFails() {
+    const doc = "projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents/meta/fails";
+    call(ROOT + ":commit" + KEYQ, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } }] }) }).catch(() => {});
+  }
+  const storeErr = e => e.message === "offline" ? "Can't reach the server. Check your connection and try again."
+    : e.message.startsWith("server") ? "Server refused (" + e.message + "). Check your Firebase rules." : "Error: " + e.message;
+  const isStoreErr = e => e.message === "offline" || e.message.startsWith("server");
 
-  /* ---------- UI ---------- */
-  const $ = id => document.getElementById(id);
-  const screens = ["home", "create", "login", "vault"];
+  /* ================= UI BASICS ================= */
+  const screens = ["home", "create", "login", "restore", "vault"];
   const show = name => {
     screens.forEach(s => $(s).classList.toggle("hidden", s !== name));
-    const f = { create: "newPw", login: "loginPw", vault: "note" }[name];
+    const f = { create: "newPw", login: "loginPw", restore: "restorePw" }[name];
     if (f) setTimeout(() => $(f).focus(), 50);
   };
   const msg = (el, text, bad) => { el.textContent = text; el.classList.toggle("err", !!bad); };
+  let toastT;
+  const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1900); };
   const line = "encrypted // any device // only you";
   let ti = 0; (function type() { if (ti <= line.length) { $("typeline").textContent = line.slice(0, ti++); setTimeout(type, 55); } })();
+  const rid = () => hex(crypto.getRandomValues(new Uint8Array(6)));
+  const newTab = title => ({ id: rid(), title, body: "", icon: "", color: "" });
 
   document.querySelectorAll(".back").forEach(b => b.onclick = () => show("home"));
   $("goCreate").onclick = () => { $("createForm").reset(); msg($("createMsg"), ""); show("create"); };
   $("goLogin").onclick = () => { $("loginForm").reset(); msg($("loginMsg"), ""); show("login"); };
 
-  let S = null; // { ref, key, tabs, active }
+  /* ================= HACKING ANIMATION ================= */
+  function fakeLine() {
+    const h = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, "0")).join("");
+    const ip = () => [0, 0, 0, 0].map(() => Math.floor(Math.random() * 255)).join(".");
+    const opts = [
+      () => "> decrypt block 0x" + h(4) + " ............ OK",
+      () => "[" + (performance.now() / 1000).toFixed(3) + "] AES-256-GCM handshake " + h(8),
+      () => "0x" + h(2) + "  " + h(16).replace(/(..)/g, "$1 "),
+      () => "> tracing route " + ip() + " -> " + ip(),
+      () => "> deriving key: pbkdf2 round " + Math.floor(Math.random() * 600000),
+      () => "> injecting payload " + h(3) + " into sector " + Math.floor(Math.random() * 9999),
+      () => "> firewall node " + ip() + " ... bypassed"
+    ];
+    return opts[Math.floor(Math.random() * opts.length)]();
+  }
+  function startHack(kind) {
+    if (!pref("loginAnim")) return { finish: async ok => { ok ? sfx.granted() : sfx.denied(); } };
+    const ov = $("hack"), log = $("hackLog"), bar = $("hackBar"), big = $("hackBig");
+    const lines = []; let p = 0; const t0 = Date.now();
+    log.textContent = ""; bar.style.width = "0"; big.textContent = ""; big.className = "";
+    $("hackStat").textContent = kind === "create" ? "FORGING NEW VAULT..." : "BYPASSING FIREWALL...";
+    ov.classList.remove("hidden");
+    const iv = setInterval(() => {
+      lines.push(fakeLine()); if (lines.length > 16) lines.shift();
+      log.textContent = lines.join("\n");
+      p = Math.min(92, p + Math.random() * 5); bar.style.width = p + "%";
+      if (Math.random() > 0.6) sfx.click();
+    }, 50);
+    return {
+      async finish(ok, text) {
+        await sleep(Math.max(0, 1400 - (Date.now() - t0)));
+        clearInterval(iv);
+        bar.style.width = ok ? "100%" : p + "%";
+        big.textContent = text || (ok ? "ACCESS GRANTED" : "ACCESS DENIED");
+        big.className = ok ? "ok" : "bad";
+        ok ? sfx.granted() : sfx.denied();
+        await sleep(ok ? 850 : 1100);
+        ov.classList.add("hidden");
+      }
+    };
+  }
 
+  /* ================= CREATE / LOGIN / RESTORE ================= */
   $("createForm").onsubmit = async e => {
     e.preventDefault();
     const p1 = $("newPw").value, p2 = $("newPw2").value, m = $("createMsg"), btn = e.target.querySelector("[type=submit]");
     if (!p1) return msg(m, "Type a password.", true);
     if (p1 !== p2) return msg(m, "Passwords don't match.", true);
     btn.disabled = true; msg(m, "GENERATING KEYS...");
+    const anim = startHack("create");
     try {
       const { id, key } = await derive(p1);
-      const ref = await vaultRef(id);
-      if (await fetchVault(ref)) { msg(m, "A vault with that password already exists. Use Login instead.", true); return; }
-      const tabs = [{ id: rid(), title: "My logins", body: "" }];
-      await ref.set(await seal(key, tabs));
-      S = { id, ref, key, tabs, active: 0 };
-      $("createForm").reset(); openVault();
-    } catch (err) { msg(m, storeErr(err), true); }
+      const ref = vaultRef(id);
+      if (await ref.get()) { await anim.finish(false, "TAKEN"); msg(m, "A vault with that password already exists. Use Login instead.", true); return; }
+      const data = normalize({ tabs: [newTab("My logins")], settings: { ...DEFAULTS, ...cache } });
+      try { data.settings.lastFails = await getFails(); } catch {}
+      await ref.set(await seal(key, data));
+      await anim.finish(true, "VAULT ONLINE");
+      $("createForm").reset(); msg(m, "");
+      openVault({ id, ref, key, ...data });
+    } catch (err) { await anim.finish(false, "ERROR"); msg(m, storeErr(err), true); }
     finally { btn.disabled = false; }
   };
 
@@ -279,24 +518,89 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
     const m = $("loginMsg"), btn = e.target.querySelector("[type=submit]"), pw = $("loginPw").value;
     if (!pw) return;
     btn.disabled = true; msg(m, "DECRYPTING...");
+    const anim = startHack("login");
     let delay = 0;
     try {
       const { id, key } = await derive(pw);
-      const ref = await vaultRef(id);
-      const doc = await fetchVault(ref);
+      const ref = vaultRef(id);
+      const doc = await ref.get();
       if (!doc) throw new Error("denied");
-      const tabs = await unseal(key, doc);
-      S = { id, ref, key, tabs: tabs.length ? tabs : [{ id: rid(), title: "My logins", body: "" }], active: 0 };
-      fails = 0; $("loginForm").reset(); openVault();
+      const data = normalize(await unseal(key, doc));
+      await anim.finish(true);
+      fails = 0; $("loginForm").reset(); msg(m, "");
+      openVault({ id, ref, key, ...data });
+      checkFails();
     } catch (err) {
-      if (err.message === "nostore" || err.message === "offline" || err.message.startsWith("server")) msg(m, storeErr(err), true);
-      else { fails++; delay = Math.min(fails, 10) * 1000; $("loginPw").value = ""; msg(m, "ACCESS DENIED", true); }
+      if (isStoreErr(err)) { await anim.finish(false, "NO SIGNAL"); msg(m, storeErr(err), true); }
+      else {
+        bumpFails(); fails++; delay = Math.min(fails, 10) * 1000;
+        await anim.finish(false); $("loginPw").value = ""; msg(m, "ACCESS DENIED", true);
+      }
     } finally { setTimeout(() => btn.disabled = false, delay); }
   };
 
-  /* ---------- notepad ---------- */
-  const rid = () => hex(crypto.getRandomValues(new Uint8Array(6)));
-  function openVault() { renderTabs(); loadTab(); setSave("saved"); show("vault"); bumpIdle(); }
+  async function checkFails() {
+    if (!S || !S.settings.failAlerts) return;
+    let n; try { n = await getFails(); } catch { return; }
+    if (!S) return;
+    const prev = S.settings.lastFails;
+    if (typeof prev === "number" && n > prev) {
+      const d = n - prev;
+      $("failText").textContent = "⚠ " + d + " wrong password attempt" + (d === 1 ? "" : "s") + " on this site since your last visit (your own typos count too).";
+      $("failNote").classList.remove("hidden");
+    }
+    if (prev !== n) { S.settings.lastFails = n; queueSave(); }
+  }
+  $("failOk").onclick = () => $("failNote").classList.add("hidden");
+
+  let restoreBlob = null;
+  $("goRestore").onclick = () => $("restoreFile").click();
+  $("restoreFile").onchange = async () => {
+    const f = $("restoreFile").files[0]; $("restoreFile").value = ""; if (!f) return;
+    try {
+      const b = JSON.parse(await f.text());
+      if (b.app !== "embervault" || typeof b.iv !== "string" || typeof b.ct !== "string") throw 0;
+      restoreBlob = b;
+      $("restoreName").textContent = "File: " + f.name;
+      $("restoreForm").reset(); msg($("restoreMsg"), ""); $("restoreGo").textContent = "Restore";
+      show("restore");
+    } catch { msg($("homeMsg"), "That isn't a vault backup file.", true); }
+  };
+  $("restoreForm").onsubmit = async e => {
+    e.preventDefault();
+    const m = $("restoreMsg"), btn = $("restoreGo"), pw = $("restorePw").value;
+    if (!pw || !restoreBlob) return;
+    btn.disabled = true; msg(m, "DECRYPTING BACKUP...");
+    try {
+      const { id, key } = await derive(pw);
+      let data;
+      try { data = normalize(await unseal(key, restoreBlob)); } catch { msg(m, "Wrong password for this backup.", true); return; }
+      const ref = vaultRef(id);
+      if (btn.textContent === "Restore" && await ref.get()) {
+        msg(m, "A vault with this password exists. Press again to REPLACE it with the backup.", true);
+        btn.textContent = "Replace it"; return;
+      }
+      await ref.set(await seal(key, data));
+      $("restoreForm").reset(); restoreBlob = null; msg(m, "");
+      openVault({ id, ref, key, ...data }); sfx.granted(); toast("Backup restored");
+    } catch (err) { msg(m, storeErr(err), true); }
+    finally { btn.disabled = false; }
+  };
+
+  /* ================= NOTEPAD ================= */
+  const ICONS = ["", "★", "◆", "●", "▲", "♥", "♠", "♣", "⚡", "☠", "✉", "⌂", "♪", "⚙", "☺", "✦", "$", "#"];
+  const COLORS = [["", "Theme"], ["#00ff66", "Green"], ["#3bc8ff", "Blue"], ["#ff4040", "Red"], ["#ffb000", "Amber"], ["#c77dff", "Purple"], ["#ff6ec7", "Pink"], ["#ffffff", "White"]];
+  ICONS.forEach(i => { const o = document.createElement("option"); o.value = i; o.textContent = i || "no icon"; $("tabIcon").appendChild(o); });
+  COLORS.forEach(([v, n]) => { const o = document.createElement("option"); o.value = v; o.textContent = n; $("tabColor").appendChild(o); });
+
+  function openVault(sess) {
+    S = { ...sess, active: 0, mode: sess.settings.openMode === "view" ? "view" : "edit" };
+    saveCache(S.settings);
+    $("q").value = ""; $("results").classList.add("hidden"); $("failNote").classList.add("hidden");
+    applyAll(); renderTabs(); loadTab(); setSave("saved"); show("vault"); bumpIdle();
+  }
+  const tab = () => S.tabs[S.active];
+  const tabLabel = t => ((S.settings.tabColors && t.icon ? t.icon + " " : "") + (t.title || "untitled"));
 
   function renderTabs() {
     const bar = $("tabs"); bar.replaceChildren();
@@ -304,58 +608,203 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
       const b = document.createElement("button");
       b.className = "tab" + (i === S.active ? " on" : "");
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i === S.active);
-      b.textContent = t.title || "untitled";
+      if (S.settings.tabColors && t.color) b.style.setProperty("--tc", t.color);
+      b.textContent = tabLabel(t);
       b.onclick = () => { S.active = i; renderTabs(); loadTab(); };
       bar.appendChild(b);
     });
     const add = document.createElement("button");
-    add.className = "tab add"; add.textContent = "+ tab"; add.title = "New tab";
-    add.onclick = () => { S.tabs.push({ id: rid(), title: "New tab", body: "" }); S.active = S.tabs.length - 1; renderTabs(); loadTab(); queueSave(); $("tabTitle").select(); };
+    add.className = "tab add"; add.textContent = "+ tab";
+    add.onclick = () => { S.tabs.push(newTab("New tab")); S.active = S.tabs.length - 1; renderTabs(); loadTab(); queueSave(); $("tabTitle").select(); };
     bar.appendChild(add);
     const on = bar.querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  function loadTab() { const t = S.tabs[S.active]; $("tabTitle").value = t.title; $("note").value = t.body; $("delConfirm").classList.add("hidden"); }
+  function loadTab() {
+    const t = tab();
+    $("tabTitle").value = t.title; $("note").value = t.body;
+    $("tabIcon").value = t.icon; $("tabColor").value = t.color;
+    $("delConfirm").classList.add("hidden");
+    setMode(S.mode);
+  }
+  function setMode(mode) {
+    S.mode = mode;
+    $("mEdit").classList.toggle("on", mode === "edit"); $("mView").classList.toggle("on", mode === "view");
+    $("note").classList.toggle("hidden", mode !== "edit"); $("viewer").classList.toggle("hidden", mode !== "view");
+    $("copyLine").classList.toggle("hidden", mode !== "edit");
+    if (mode === "view") renderViewer();
+  }
+  $("mEdit").onclick = () => setMode("edit");
+  $("mView").onclick = () => setMode("view");
 
-  $("note").oninput = () => { S.tabs[S.active].body = $("note").value; queueSave(); };
-  $("tabTitle").oninput = () => {
-    S.tabs[S.active].title = $("tabTitle").value;
-    const on = $("tabs").querySelector(".on"); if (on) on.textContent = $("tabTitle").value || "untitled";
-    queueSave();
+  const copyValue = l => {
+    if (!S.settings.smartCopy) return l;
+    const m = l.match(/^\s*[^:]{1,40}:\s*(.+)$/);
+    return m && !m[1].startsWith("//") ? m[1].trim() : l;
   };
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
+    sfx.beep(); toast("Copied");
+  }
+  function renderViewer() {
+    const v = $("viewer"); v.replaceChildren();
+    v.classList.toggle("blur", !!S.settings.blur);
+    const lines = tab().body.split("\n");
+    if (!tab().body.trim()) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "nothing here yet — switch to Edit to type"; v.appendChild(e); return; }
+    lines.forEach(l => {
+      const row = document.createElement("div"); row.className = "ln";
+      const t = document.createElement("span"); t.className = "t"; t.textContent = l || " ";
+      t.onclick = () => t.classList.toggle("rev");
+      row.appendChild(t);
+      if (l.trim()) { const c = document.createElement("button"); c.textContent = "Copy"; c.onclick = () => copy(copyValue(l)); row.appendChild(c); }
+      v.appendChild(row);
+    });
+  }
+  $("copyLine").onclick = () => {
+    const ta = $("note"), v = ta.value, p = ta.selectionStart;
+    const s = v.lastIndexOf("\n", p - 1) + 1, e = v.indexOf("\n", p);
+    const l = v.slice(s, e === -1 ? v.length : e);
+    if (!l.trim()) return toast("Put your cursor on a line first");
+    copy(copyValue(l));
+  };
+
+  function genPassword(len, symbols) {
+    const set = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789" + (symbols ? "!@#$%^&*-_=+?" : "");
+    const out = [], buf = new Uint32Array(1), limit = Math.floor(0x100000000 / set.length) * set.length;
+    while (out.length < len) { crypto.getRandomValues(buf); if (buf[0] < limit) out.push(set[buf[0] % set.length]); }
+    return out.join("");
+  }
+  $("genBtn").onclick = () => {
+    const len = Math.min(64, Math.max(8, +S.settings.genLength || 20));
+    const pw = genPassword(len, S.settings.genSymbols);
+    if (S.mode !== "edit") setMode("edit");
+    const ta = $("note"); ta.focus(); ta.setRangeText(pw, ta.selectionStart, ta.selectionEnd, "end");
+    tab().body = ta.value; queueSave();
+    copy(pw); toast("Password generated, inserted & copied");
+  };
+
+  $("note").oninput = () => { tab().body = $("note").value; queueSave(); };
+  $("tabTitle").oninput = () => { tab().title = $("tabTitle").value; const on = $("tabs").querySelector(".on"); if (on) on.textContent = tabLabel(tab()); queueSave(); };
+  $("tabIcon").onchange = () => { tab().icon = $("tabIcon").value; renderTabs(); queueSave(); };
+  $("tabColor").onchange = () => { tab().color = $("tabColor").value; renderTabs(); queueSave(); };
   $("delTab").onclick = () => $("delConfirm").classList.remove("hidden");
   $("delNo").onclick = () => $("delConfirm").classList.add("hidden");
   $("delYes").onclick = () => {
     S.tabs.splice(S.active, 1);
-    if (!S.tabs.length) S.tabs.push({ id: rid(), title: "My logins", body: "" });
+    if (!S.tabs.length) S.tabs.push(newTab("My logins"));
     S.active = Math.max(0, S.active - 1); renderTabs(); loadTab(); queueSave();
   };
 
-  /* autosave: encrypt the whole notepad and write it, one write at a time */
+  /* search across all tabs */
+  $("q").oninput = () => {
+    const q = $("q").value.trim().toLowerCase(), box = $("results");
+    box.replaceChildren();
+    if (!q) return box.classList.add("hidden");
+    box.classList.remove("hidden");
+    let any = false;
+    S.tabs.forEach((t, i) => {
+      const lines = t.body.split("\n").map((l, n) => ({ l, n })).filter(x => x.l.toLowerCase().includes(q));
+      const titleHit = (t.title || "").toLowerCase().includes(q);
+      if (!lines.length && !titleHit) return;
+      any = true;
+      const r = document.createElement("div"); r.className = "res";
+      const b = document.createElement("b"); b.textContent = tabLabel(t); r.appendChild(b);
+      lines.slice(0, 5).forEach(x => { const d = document.createElement("div"); d.textContent = S.settings.blur ? x.l.replace(/:\s*(.+)$/, ": ••••••") : x.l; r.appendChild(d); });
+      r.onclick = () => {
+        S.active = i; $("q").value = ""; box.classList.add("hidden"); renderTabs(); loadTab();
+        if (lines.length) {
+          setMode("edit");
+          const all = t.body.split("\n"); let s = 0; for (let k = 0; k < lines[0].n; k++) s += all[k].length + 1;
+          const ta = $("note"); ta.focus(); ta.setSelectionRange(s, s + all[lines[0].n].length);
+        }
+      };
+      box.appendChild(r);
+    });
+    if (!any) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "no matches"; box.appendChild(e); }
+  };
+
+  /* ================= AUTOSAVE ================= */
   let saveT = null, saving = false, again = false;
   const setSave = t => $("saveState").textContent = t;
-  function queueSave() { setSave("typing..."); clearTimeout(saveT); saveT = setTimeout(doSave, 800); }
+  const payload = () => ({ v: 3, tabs: S.tabs, settings: S.settings });
+  function queueSave() { if (!S) return; setSave("typing..."); clearTimeout(saveT); saveT = setTimeout(doSave, 800); }
   async function doSave() {
     if (!S) return;
     if (saving) { again = true; return; }
     saving = true; setSave("encrypting...");
-    try { await S.ref.set(await seal(S.key, S.tabs)); setSave("saved ✓"); }
-    catch { setSave("SAVE FAILED — retrying"); setTimeout(doSave, 3000); }
+    const sess = S;
+    try { await sess.ref.set(await seal(sess.key, payload())); if (S === sess) setSave("saved ✓"); }
+    catch { if (S === sess) { setSave("SAVE FAILED — retrying"); setTimeout(doSave, 3000); } }
     finally { saving = false; if (again) { again = false; doSave(); } }
   }
 
-  async function lock() {
-    clearTimeout(saveT);
-    if (S && $("saveState").textContent !== "saved ✓" && $("saveState").textContent !== "saved") await doSave();
-    S = null; pwOpen(false); $("note").value = ""; $("tabTitle").value = ""; $("tabs").replaceChildren(); show("home");
+  /* ================= LOCK / PANIC / AUTO-LOCK ================= */
+  function wipeScreen() {
+    S = null;
+    ["note", "tabTitle", "q", "pwOld", "pwNew", "pwNew2"].forEach(id => $(id).value = "");
+    $("tabs").replaceChildren(); $("viewer").replaceChildren(); $("results").replaceChildren();
+    $("settings").classList.add("hidden"); $("failNote").classList.add("hidden");
+    clearTimeout(idleT); applyLook(); show("home");
   }
-  $("lockBtn").onclick = lock;
+  async function lock() {
+    if (!S) return;
+    clearTimeout(saveT);
+    if (!/^saved/.test($("saveState").textContent)) { setSave("encrypting..."); try { await S.ref.set(await seal(S.key, payload())); } catch {} }
+    wipeScreen();
+  }
+  $("lockBtn").onclick = () => { lock(); toast("Vault locked"); };
+  async function panic() {
+    const sess = S, redirect = S.settings.panicRedirect, unsaved = !/^saved/.test($("saveState").textContent);
+    clearTimeout(saveT);
+    const data = payload();
+    wipeScreen();
+    const saveP = unsaved ? seal(sess.key, data).then(d => sess.ref.set(d)).catch(() => {}) : Promise.resolve();
+    if (redirect) { await Promise.race([saveP, sleep(900)]); location.replace("https://www.google.com"); }
+  }
+  addEventListener("keydown", e => { if (e.key === "Escape" && S && S.settings.panic) { e.preventDefault(); panic(); } });
 
-  /* ---------- change password ----------
-     The password decides where the vault lives, so changing it = save a copy
-     under the new password, then wipe the copy under the old one. */
-  const pwOpen = on => { $("pwForm").classList.toggle("hidden", !on); $("pwForm").reset(); msg($("pwMsg"), ""); if (on) $("pwOld").focus(); };
-  $("pwBtn").onclick = () => pwOpen($("pwForm").classList.contains("hidden"));
-  $("pwCancel").onclick = () => pwOpen(false);
+  let idleT;
+  function bumpIdle() {
+    clearTimeout(idleT);
+    const mins = S ? +S.settings.autoLock : 0;
+    if (S && mins > 0) idleT = setTimeout(() => { lock(); toast("Auto-locked (inactive)"); }, mins * 60000);
+  }
+  ["click", "keydown", "touchstart", "pointermove"].forEach(ev => addEventListener(ev, bumpIdle, { passive: true }));
+
+  /* ================= SETTINGS PANEL ================= */
+  const inputs = [...document.querySelectorAll("[data-set]")];
+  function fillSettings() {
+    inputs.forEach(el => { const v = S.settings[el.dataset.set]; if (el.type === "checkbox") el.checked = !!v; else el.value = v; });
+  }
+  function applyAll() {
+    applyLook();
+    $("note").classList.toggle("blurry", !!S.settings.blur);
+    document.querySelectorAll(".tc").forEach(el => el.classList.toggle("hidden", !S.settings.tabColors));
+  }
+  inputs.forEach(el => el.addEventListener(el.type === "text" || el.type === "number" ? "input" : "change", () => {
+    if (!S) return;
+    const k = el.dataset.set;
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (k === "autoLock") v = +v;
+    if (k === "genLength") { v = +v; if (!(v >= 8 && v <= 64)) return; }
+    S.settings[k] = v;
+    saveCache(S.settings); applyAll(); renderTabs(); if (S.mode === "view") renderViewer(); bumpIdle(); queueSave();
+  }));
+  $("setBtn").onclick = () => { fillSettings(); $("pwForm").reset(); msg($("pwMsg"), ""); $("settings").classList.remove("hidden"); };
+  $("setClose").onclick = () => $("settings").classList.add("hidden");
+  $("settings").onclick = e => { if (e.target === $("settings")) $("settings").classList.add("hidden"); };
+
+  $("backupBtn").onclick = async () => {
+    const blob = { app: "embervault", ...(await seal(S.key, payload())) };
+    const d = new Date(), name = "ember-vault-backup-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(blob)], { type: "application/json" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Encrypted backup downloaded");
+  };
+
+  /* change password: copy the vault under the new password, then wipe the old copy */
   $("pwForm").onsubmit = async e => {
     e.preventDefault();
     const m = $("pwMsg"), btn = e.target.querySelector("[type=submit]");
@@ -367,30 +816,25 @@ h2{margin:0 0 18px;font-size:18px;letter-spacing:3px}
     try {
       if ((await derive(oldPw)).id !== S.id) { msg(m, "Current password is wrong.", true); return; }
       msg(m, "RE-ENCRYPTING...");
-      const nu = await derive(p1);
-      const newRef = await vaultRef(nu.id);
+      const nu = await derive(p1), newRef = vaultRef(nu.id);
       if (await newRef.get()) { msg(m, "Pick a different new password.", true); return; }
       clearTimeout(saveT);
-      while (saving) await new Promise(r => setTimeout(r, 100));
-      await newRef.set(await seal(nu.key, S.tabs));
+      while (saving) await sleep(100);
+      await newRef.set(await seal(nu.key, payload()));
       const check = await newRef.get();
-      if (!check || !(await unseal(nu.key, check))) throw new Error("verify");
-      // wipe the old copy: delete it, or if that's not allowed, overwrite it with random junk
+      if (!check) throw new Error("verify");
+      await unseal(nu.key, check);
       const oldRef = S.ref;
       if (!(await oldRef.remove())) {
-        const junkKey = await subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt"]);
-        await oldRef.set(await seal(junkKey, [{ title: "", body: "" }]));
+        const junk = await subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+        await oldRef.set(await seal(junk, []));
       }
       S.id = nu.id; S.ref = newRef; S.key = nu.key;
-      pwOpen(false); setSave("password changed ✓");
+      $("pwForm").reset(); msg(m, "Password changed ✓"); setSave("saved ✓"); sfx.granted();
     } catch (err) {
       msg(m, err.message === "verify" ? "Something went wrong. Your old password still works." : storeErr(err), true);
     } finally { btn.disabled = false; }
   };
-
-  let idleT;
-  function bumpIdle() { clearTimeout(idleT); if (S) idleT = setTimeout(lock, 10 * 60 * 1000); }
-  ["click", "keydown", "touchstart", "pointermove"].forEach(ev => addEventListener(ev, bumpIdle, { passive: true }));
 
   if (!window.crypto || !crypto.subtle) msg($("homeMsg"), "This browser can't do encryption here.", true);
 }
